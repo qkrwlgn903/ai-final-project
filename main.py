@@ -12,6 +12,7 @@ import csv
 
 import config
 
+import re
 
 def 읽기(경로):
     """CSV 파일을 읽어 사전 목록으로 돌려준다."""
@@ -36,8 +37,23 @@ def 정제(행들, 설정):
             버림["수치가 비어 있음"] += 1
             continue
 
+        문자열값 = 원값.strip()
+        범위 = re.fullmatch(
+            r"([01]\d|2[0-3]):([0-5]\d)~([01]\d|2[0-3]):([0-5]\d)",
+            문자열값,
+        )
+
         try:
-            값 = int(원값)
+            if 설정["이름"] == "수면기록" and 범위:
+                시작시, 시작분, 끝시, 끝분 = map(int, 범위.groups())
+                시작 = 시작시 * 60 + 시작분
+                끝 = 끝시 * 60 + 끝분
+                값 = ((끝 - 시작) % (24 * 60)) / 60
+            else:
+                값 = int(원값)
+        except ValueError:
+            버림["숫자가 아님"] += 1
+            continue
         except ValueError:
             버림["숫자가 아님"] += 1
             continue
