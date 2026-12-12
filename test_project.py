@@ -1,6 +1,6 @@
 import pytest
 from config import 설정
-from main import 그래프, 정제
+from main import 그래프, 기간별_비교표, 정제
 
 
 def test_정상_행은_남는다():
@@ -44,3 +44,19 @@ def test_그래프는_png로_저장한다(tmp_path):
     그래프({"낮잠": 226, "밤잠": 239}, str(경로))
 
     assert 경로.read_bytes().startswith(b"\x89PNG")
+
+
+def test_기간별_비교표는_주와_월로_나눈다(capsys):
+    결과 = 기간별_비교표({
+        "2026-03-01": 2,
+        "2026-03-02": 3,
+        "2026-04-01": 4,
+    }, "시간")
+
+    assert 결과 == {
+        "주별": {"2026-W09": 2, "2026-W10": 3, "2026-W14": 4},
+        "월별": {"2026-03": 5, "2026-04": 4},
+    }
+    출력 = capsys.readouterr().out
+    assert "[주별 비교표]" in 출력
+    assert "[월별 비교표]" in 출력

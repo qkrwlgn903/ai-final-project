@@ -10,6 +10,7 @@
 """
 import csv
 import re
+from datetime import date, datetime
 
 import config
 import matplotlib
@@ -113,6 +114,42 @@ def 분석하고_출력하기(남김, 설정):
     return 합계
 
 
+def 기간별_비교표(합계, 단위=""):
+    """날짜별 합계 딕셔너리를 ISO 주별·월별 합계 표로 출력한다."""
+    주별 = {}
+    월별 = {}
+
+    for 날짜키, 값 in 합계.items():
+        if isinstance(날짜키, datetime):
+            날짜 = 날짜키.date()
+        elif isinstance(날짜키, date):
+            날짜 = 날짜키
+        elif isinstance(날짜키, str):
+            날짜 = date.fromisoformat(날짜키)
+        else:
+            raise TypeError("날짜 키는 YYYY-MM-DD 문자열 또는 date 객체여야 합니다")
+
+        주차 = 날짜.isocalendar()
+        주키 = "%04d-W%02d" % (주차.year, 주차.week)
+        월키 = 날짜.strftime("%Y-%m")
+        주별[주키] = 주별.get(주키, 0) + 값
+        월별[월키] = 월별.get(월키, 0) + 값
+
+    print()
+    print("[주별 비교표]")
+    for 주키 in sorted(주별):
+        print("  %-10s %10s %s" % (
+            주키, format(주별[주키], ","), 단위))
+
+    print()
+    print("[월별 비교표]")
+    for 월키 in sorted(월별):
+        print("  %-10s %10s %s" % (
+            월키, format(월별[월키], ","), 단위))
+
+    return {"주별": 주별, "월별": 월별}
+
+
 def 그래프(합계, 경로="결과.png"):
     """합계 딕셔너리를 막대그래프 PNG로 저장한다."""
     정렬된_합계 = sorted(합계.items(), key=lambda 항목: -항목[1])
@@ -142,6 +179,10 @@ def main():
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
     합계 = 분석하고_출력하기(남김, 설정)
+    날짜별_합계 = {}
+    for 날짜, 분류, 값 in 남김:
+        날짜별_합계[날짜] = 날짜별_합계.get(날짜, 0) + 값
+    기간별_비교표(날짜별_합계, 설정["단위"])
     그래프(합계)
 
 
