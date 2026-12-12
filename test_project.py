@@ -1,6 +1,6 @@
 import pytest
 from config import 설정
-from main import 정제
+from main import 그래프, 정제
 
 
 def test_정상_행은_남는다():
@@ -36,3 +36,11 @@ def test_같은_구분_행_정제_확인():
     남김, 버림 = 정제(행들, 설정())
     assert len(남김) >= 1
     assert all(항목[1] == "밤잠" for 항목 in 남김)
+
+
+def test_그래프는_png로_저장한다(tmp_path):
+    경로 = tmp_path / "합계.png"
+
+    그래프({"낮잠": 226, "밤잠": 239}, str(경로))
+
+    assert 경로.read_bytes().startswith(b"\x89PNG")

@@ -9,10 +9,17 @@
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
 import csv
+import re
 
 import config
+import matplotlib
 
-import re
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+plt.rcParams["font.family"] = "Malgun Gothic"
+plt.rcParams["axes.unicode_minus"] = False
+
 
 def 읽기(경로):
     """CSV 파일을 읽어 사전 목록으로 돌려준다."""
@@ -91,7 +98,8 @@ def 분석하고_출력하기(남김, 설정):
     """분류별 합계 · 건수 · 최댓값과 전체 평균을 화면에 찍는다."""
     단위 = 설정["단위"]      
     묶음 = 묶기(남김)
-    표_찍기("분류별 합계",  {k: v[0] for k, v in 묶음.items()}, 설정["단위"])
+    합계 = {k: v[0] for k, v in 묶음.items()}
+    표_찍기("분류별 합계", 합계, 설정["단위"])
     표_찍기("분류별 건수",  {k: v[1] for k, v in 묶음.items()}, "건")
     표_찍기("분류별 최댓값", {k: v[2] for k, v in 묶음.items()}, 설정["단위"])
     print()
@@ -102,6 +110,23 @@ def 분석하고_출력하기(남김, 설정):
         print("전체 평균: %.1f %s" % (전체합 / len(남김), 단위))
     else:
         print("전체 평균: 분석할 행이 없습니다")
+    return 합계
+
+
+def 그래프(합계, 경로="결과.png"):
+    """합계 딕셔너리를 막대그래프 PNG로 저장한다."""
+    정렬된_합계 = sorted(합계.items(), key=lambda 항목: -항목[1])
+    분류들 = [항목[0] for 항목 in 정렬된_합계]
+    값들 = [항목[1] for 항목 in 정렬된_합계]
+
+    그림, 축 = plt.subplots()
+    try:
+        축.bar(분류들, 값들)
+        축.set_title("분류별 합계")
+        그림.savefig(경로, dpi=150, bbox_inches="tight")
+    finally:
+        plt.close(그림)
+
 
 def main():
     설정 = config.설정()
@@ -116,7 +141,8 @@ def main():
         sum(버림.values()),
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
-    분석하고_출력하기(남김, 설정)
+    합계 = 분석하고_출력하기(남김, 설정)
+    그래프(합계)
 
 
 if __name__ == "__main__":
